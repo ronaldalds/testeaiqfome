@@ -1,0 +1,46 @@
+services:
+  app:
+    container_name: testeaiqfome
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${APP_PORT}:${APP_PORT}"
+    depends_on:
+      - psql
+    env_file:
+      - .env
+
+  psql:
+    image: postgres:alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "${DB_PORT}:5432"
+    volumes:
+      - psql_v:/var/lib/postgresql/data
+
+  otel-collector:
+    image: grafana/otel-lgtm:latest
+    container_name: otel-lgtm
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "3000:3000"   # Grafana UI
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+    restart: unless-stopped
+    volumes:
+      - data_loki:/var/lib/loki
+      - data_tempo:/var/lib/tempo
+      - data_prometheus:/var/lib/prometheus
+
+volumes:
+  psql_v:
+  data_loki:
+  data_tempo:
+  data_prometheus:
